@@ -1,0 +1,118 @@
+﻿
+@{
+    ViewData["Title"] = "LOP";
+}
+
+<div class="container"> 
+    <div class="form-group">
+        <label for="lopName">LOP:</label>
+        <input type="text" class="form-control" id="lopName" placeholder="Enter LOP">
+    </div>
+    <button id="addFormulaBtn" class="btn btn-primary">Add Formula</button>
+    <button id="submitBtn" class="btn btn-success mt-3">Submit</button>
+    <div id="formulasContainer" class="mt-3"></div>
+</div>
+
+
+
+<link rel="stylesheet" href="plugins/jsgrid/jsgrid.min.css">
+<link rel="stylesheet" href="plugins/jsgrid/jsgrid-theme.min.css">
+<link rel="stylesheet" href="https://cdn3.devexpress.com/jslib/23.2.5/css/dx.material.blue.light.css">
+
+<script src="plugins/jquery/jquery.min.js"></script>
+<script src="plugins/jsgrid/demos/db.js"></script>
+<script src="plugins/jsgrid/jsgrid.min.js"></script>
+<script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
+<script src="https://cdn3.devexpress.com/jslib/23.2.5/js/dx.all.js"></script>
+
+<script>
+    $(document).ready(function () {
+        let formulaCount = 0;
+
+        $('#addFormulaBtn').click(function () {
+            formulaCount++;
+            const formulaHtml = `
+                            <div class="card mt-3" id="formula${formulaCount}">
+                                <div class="card-body">
+                                    <h5 class="card-title">Formula ${formulaCount}</h5>
+                                    <div class="form-group">
+                                        <label for="reqDay${formulaCount}">ReqDay:</label>
+                                        <input type="number" class="form-control" id="reqDay${formulaCount}" placeholder="Enter Required Days">
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="addedDays${formulaCount}">AddedDays:</label>
+                                        <input type="number" class="form-control" id="addedDays${formulaCount}" placeholder="Enter Added Days">
+                                    </div>
+                                    <button class="btn btn-danger removeFormulaBtn" data-id="${formulaCount}">Remove</button>
+                                </div>
+                            </div>
+                        `;
+            $('#formulasContainer').append(formulaHtml);
+        });
+
+        $('#formulasContainer').on('click', '.removeFormulaBtn', function () {
+            const formulaId = $(this).data('id');
+            $(`#formula${formulaId}`).remove();
+        });
+
+        $('#submitBtn').click(function () {
+            const lopName = $('#lopName').val();
+            const formulas = [];
+
+            $('#formulasContainer .card').each(function () {
+                const formulaId = $(this).attr('id').replace('formula', '');
+                const reqDay = $(`#reqDay${formulaId}`).val();
+                const addedDays = $(`#addedDays${formulaId}`).val();
+
+                formulas.push({
+                    ReqDay: parseInt(reqDay),
+                    AddedDays: parseInt(addedDays)
+                });
+            });
+
+            const response = {
+                name: lopName,
+                formulas: formulas
+            };
+
+
+            postData('http://192.168.0.231:82/create-lop', JSON.stringify(response))
+                .then(response => response.text()).then(text => {
+                  alert(text);
+                })
+                .catch(error => {
+                    // Handle any errors
+                    console.error('Error:', error);
+                });
+           
+    });
+
+    
+});
+
+
+    function postData(apiUrl, requestData) {
+        return fetch(apiUrl, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                // Add any other headers as needed
+            },
+            body: JSON.stringify(requestData),
+        })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Network response was not ok');
+                }
+                return response.json();
+            })
+            .then(data => {
+                console.log('Data successfully inserted:', data);
+                return data; // You can return data or perform additional actions
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                throw error; // You can handle errors or rethrow them as needed
+            });
+    }
+</script>

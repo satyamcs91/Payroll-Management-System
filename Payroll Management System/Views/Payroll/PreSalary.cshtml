@@ -1,0 +1,226 @@
+﻿
+@{
+    ViewData["Title"] = "PreSalary";
+}
+
+<div class="container">
+    <h2>Dynamic Components Form</h2>
+    <form id="dynamicForm">
+        <div class="form-group">
+            <label for="componentName">Component Name:</label>
+            <input type="text" class="form-control" id="componentName" name="componentName">
+        </div>
+
+        <div class="form-group">
+            <label for="conditionType">Condition Type:</label>
+            <select class="form-control" id="conditionType" name="conditionType">
+                <option value="TenureInMonths">Tenure in Months</option>
+                <option value="AttendancePercentage">Attendance Percentage</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="conditionValue">Required Attendance/WorkingDays:</label>
+            <input type="number" class="form-control" id="conditionValue" name="conditionValue">
+        </div>
+
+        <div class="form-group">
+            <label for="formula">Day Adjustment in Salary:</label>
+            <input type="text" class="form-control" id="formula" placeholder="" name="formula">
+        </div>     
+        <button type="button" class="btn btn-success" onclick="submitForm()">Submit</button>
+
+
+    </form>
+    <br />
+    <div class="card">
+
+        <div class="card-body">
+
+            <div class="dx-viewport demo-container">
+                <div id="gridContainer" style="text-wrap: balance;"></div>
+            </div>
+
+
+        </div>
+        <!-- /.card-body -->
+    </div>
+</div>
+
+
+
+<link rel="stylesheet" href="https://cdn3.devexpress.com/jslib/23.2.5/css/dx.material.blue.light.css">
+
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.4.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
+<script src="https://cdn3.devexpress.com/jslib/23.2.5/js/dx.all.js"></script>
+
+<style>
+    #gridContainer {
+        font-family: Arial, sans-serif;
+       
+    }
+
+    .dx-datagrid {
+        border: 1px solid #ddd;
+        border-radius: 5px;
+        overflow: hidden;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+       
+    }
+
+    .dx-datagrid-rowsview {
+        border-bottom: 1px solid #ddd;
+    }
+
+        .dx-datagrid-rowsview .dx-row {
+            background-color: #f9f9f9;
+        }
+
+            .dx-datagrid-rowsview .dx-row:nth-child(even) {
+                background-color: #f1f1f1;
+            }
+
+            .dx-datagrid-rowsview .dx-row:hover {
+                background-color: #e0e0e0;
+            }
+
+    .dx-datagrid-pager {
+        border-top: 1px solid #ddd;
+        background-color: #f9f9f9;
+    }
+
+        .dx-datagrid-pager .dx-page-size {
+            margin-right: 10px;
+        }
+
+        .dx-datagrid-pager .dx-info {
+            margin-left: 10px;
+        }
+
+</style>
+
+<script>
+    Createtable();
+
+    let employee = {
+        employeeCode: "037814",
+        employeeName: "Satyam Raghuvanshi",
+        workingsince: 27,
+        dateOfJoining: "2022-01-31T00:00:00",
+        currentSalary: 33333,
+        onedaysalary: 1111.1,
+        totalWorkingDays: 25,
+        salaryComponents: [
+            {
+                componentId: 2865,
+                componentName: "3DA",
+                conditionType: "TenureInMonths",
+                conditionValue: 7,
+                addedDays: 3
+            },
+            {
+                componentId: 8582,
+                componentName: "3DD",
+                conditionType: "AttendancePercentage",
+                conditionValue: 78,
+                addedDays: 4
+            }
+        ]
+    };
+
+    // Calculate the total attendance days based on conditions
+    let totalAttendanceDays = employee.totalWorkingDays;
+    employee.salaryComponents.forEach(component => {
+        if (component.conditionType === "TenureInMonths" && employee.workingsince >= component.conditionValue) {
+            totalAttendanceDays += component.addedDays;
+        }
+        if (component.conditionType === "AttendancePercentage" && employee.totalWorkingDays >= component.conditionValue) {
+            totalAttendanceDays += component.addedDays;
+        }
+    });
+
+    // Calculate the total salary
+    let dailySalary = employee.currentSalary / 30;
+    let totalSalary = totalAttendanceDays * dailySalary;
+
+    // Add total salary to the employee object
+    employee.totalSalary = totalSalary;
+
+    // Print the updated employee object
+    console.log(employee);
+
+
+    let components = [];
+
+    function addDynamicComponent() {
+        const componentId = 0;
+        const conditionId = 0;
+        const componentName = document.getElementById('componentName').value;
+        const conditionType = document.getElementById('conditionType').value;
+        const conditionValue = parseInt(document.getElementById('conditionValue').value);
+        const formula = document.getElementById('formula').value;
+
+        components.push({ componentId, conditionId, componentName, conditionType, conditionValue, formula });
+
+        renderComponents();
+    }
+
+    function renderComponents() {
+        const componentTableBody = document.getElementById('componentTableBody');
+        componentTableBody.innerHTML = '';
+
+        components.forEach((component, index) => {
+            const row = componentTableBody.insertRow();
+            const nameCell = row.insertCell(0);
+            const formulaCell = row.insertCell(1);
+            const conditionCell = row.insertCell(2);
+
+            nameCell.textContent = component.componentName;
+            formulaCell.textContent = component.formula;
+            conditionCell.textContent = `${component.conditionType} ${component.conditionValue}`;
+        });
+    }
+
+
+    function Createtable() {      
+        fetch(`http://192.168.0.231:82/get-salary-components`)
+            .then(data => {
+                return data.json();
+            })
+            .then(components => {
+               
+                $('#gridContainer').dxDataGrid({
+                    dataSource: components,
+                    columns: ['ComponentName', 'Formula', 'conditiontype', 'conditionvalue'],
+
+                    showBorders: true,
+                });
+
+            });
+    }
+
+    function submitForm() {    
+        
+        fetch('http://192.168.0.231:82/create-components', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(components[0])
+        }).then(response => {
+            console.log(response.text());
+        }).catch(error => {
+            alert(error);
+        });
+
+        //// Reset the form
+        //components = [];
+        //document.getElementById('componentList').innerHTML = '';
+        //document.getElementById('componentName').value = '';
+        //document.getElementById('conditionValue').value = '';
+        //document.getElementById('formula').value = '';
+    }
+</script>

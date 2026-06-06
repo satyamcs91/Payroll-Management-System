@@ -1,0 +1,185 @@
+﻿
+@{
+    ViewData["Title"] = "GetPayslip";
+}
+
+<section class="content">
+    <div class="card card-danger">      
+        <div class="card-body">
+            <div class="row">
+                @*<div class="col-4">
+                    <div class="form-group">
+                        <label for="exampleSelectRounded0">Select Employee</label>
+                        <select class="custom-select rounded-0" id="exampleSelectRounded0">
+                            <option value="26">Emp1</option>
+                            <option value="26"> Emp2</option>
+                            <option value="26">Emp3</option>
+                        </select>
+                    </div>
+                </div>*@
+                <div class="col-4">
+                    <div class="form-group">
+                        <label for="exampleSelectRounded0">Select Year</label>
+                        <select class="custom-select rounded-0" id="year"></select>
+                    </div>
+                </div>
+                <div class="col-4">
+                   
+                    <div class="form-group">
+                        <label for="exampleSelectRounded0">Month</label>
+                        <select class="custom-select rounded-0" id="month">
+                            <option value="January">January</option>
+                            <option value="February">February</option>
+                            <option value="March">March</option>
+                            <option value="April">April</option>
+                            <option value="May">May</option>
+                            <option value="June">June</option>
+                            <option value="July">July</option>
+                            <option value="August">August</option>
+                            <option value="September">September</option>
+                            <option value="October">October</option>
+                            <option value="November">November</option>
+                            <option value="December">December</option>
+                           
+                        </select>
+                    </div>
+              
+                </div>
+            </div>
+            <button type="button" onclick="Createtable()" class="btn btn-block btn-primary">Get</button>
+        </div>
+        <!-- /.card-body -->
+    </div>
+    <div class="card">
+
+        <div class="card-body">
+
+            <div class="dx-viewport demo-container">
+                <div id="gridContainer" style="text-wrap: balance;"></div>
+            </div>
+
+
+        </div>
+        <!-- /.card-body -->
+    </div>
+    <!-- /.card -->
+</section>
+
+
+<link rel="stylesheet" href="plugins/jsgrid/jsgrid.min.css">
+<link rel="stylesheet" href="plugins/jsgrid/jsgrid-theme.min.css">
+<link rel="stylesheet" href="https://cdn3.devexpress.com/jslib/23.2.5/css/dx.material.blue.light.css">
+
+<script src="plugins/jquery/jquery.min.js"></script>
+<script src="plugins/jsgrid/demos/db.js"></script>
+<script src="plugins/jsgrid/jsgrid.min.js"></script>
+<script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
+<script src="https://cdn3.devexpress.com/jslib/23.2.5/js/dx.all.js"></script>
+
+
+
+<script>
+
+    populateYears();
+
+    const newemployees = [];
+   function Createtable(){
+        const year = parseInt(document.getElementById("year").value);
+      const month = document.getElementById("month").value
+
+        fetch(`http://192.168.0.231:82/get-salary?month=${month}&year=${year}`)
+            .then(data => {
+                return data.json();
+            })
+            .then(employees => {
+                // Iterate over each employee
+                employees.forEach(employee => {
+                    let totalAttendanceDays = employee.totalWorkingDays;
+
+                    // Calculate the total attendance days based on conditions
+                    employee.salaryComponents.forEach(component => {
+                        if (component.conditionType === "TenureInMonths" && employee.workingsince >= component.conditionValue) {
+                            totalAttendanceDays += component.addedDays;
+                        }
+                        if (component.conditionType === "AttendancePercentage" && employee.totalWorkingDays >= component.conditionValue) {
+                            totalAttendanceDays += component.addedDays;
+                        }
+                    });
+
+                    // Calculate the total salary
+                    let dailySalary = employee.currentSalary / 30;
+                    let totalSalary = totalAttendanceDays * dailySalary;
+
+                    // Add total salary to the employee object
+                    employee.totalSalary = totalSalary;
+                   
+                  newemployees.push(employee);
+
+                });
+
+               
+
+               
+                console.log(newemployees)
+
+                $("#gridContainer").dxDataGrid({
+                    dataSource: newemployees,
+                    keyExpr: "employeeCode",
+                    columns: [
+                        "employeeCode",
+                        "employeeName",
+                        {
+                            dataField: "dateOfJoining",
+                            dataType: "date"
+                        },
+                        "currentSalary",
+                        "onedaysalary",
+                        "totalWorkingDays",
+                        "totalSalary"
+                    ],
+                    masterDetail: {
+                        enabled: true,
+                        template: function (container, options) {
+                            var currentEmployeeData = options.data;
+                            $("<div>")
+                                .dxDataGrid({
+                                    columnAutoWidth: true,
+                                    showBorders: true,
+                                    dataSource: currentEmployeeData.salaryComponents,
+                                    columns: [
+                                        "componentId",
+                                        "componentName",
+                                        "conditionType",
+                                        "conditionValue",
+                                        "addedDays"
+                                    ]
+                                }).appendTo(container);
+                        }
+                    }
+                });
+            });
+
+               
+
+            
+   }
+
+    function populateYears() {
+        const selectElement = document.getElementById('year');
+        const currentYear = new Date().getFullYear();
+
+        for (let i = 0; i < 10; i++) {
+            const year = currentYear - i;
+            const option = document.createElement('option');
+            option.value = year;
+            option.textContent = year;
+            selectElement.appendChild(option);
+        }
+    }
+
+
+    //function downloadFunction(){
+    //    fetch('/salary-payslip');
+    //}
+   
+</script>

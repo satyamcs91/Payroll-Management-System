@@ -1,0 +1,87 @@
+﻿
+<div class="container">
+
+    <div class="card">
+
+        <div class="card-body">
+
+            <div class="dx-viewport demo-container">
+                <div id="gridContainer" style="text-wrap: balance;"></div>
+            </div>
+
+
+        </div>
+        <!-- /.card-body -->
+    </div>
+</div>
+<style>
+    .action-icon {
+        margin-right: 10px; /* Adjust the value to add desired spacing */
+    }
+</style>
+<link rel="stylesheet" href="https://cdn3.devexpress.com/jslib/23.2.5/css/dx.material.blue.light.css">
+
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.4.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
+<script src="https://cdn3.devexpress.com/jslib/23.2.5/js/dx.all.js"></script>
+
+<script>
+    Createtable();
+    function Createtable() {
+        fetch(`http://192.168.0.231:82/get-employee`)
+            .then(data => {
+                return data.json();
+            })
+            .then(employees => {
+
+                $("#gridContainer").dxDataGrid({
+                    dataSource: employees,
+                    keyExpr: "Id",
+                    columns: [
+                        { dataField: "EmployeeName", width:200, caption: "Employee Name" },
+                        { dataField: "EmployeeCode", width: 200, caption: "Employee Code" },
+                        { dataField: "Department", width: 200, caption: "Department" },
+                        { dataField: "Designation", width: 200, caption: "Designation" },
+                        { dataField: "Category", width: 200, caption: "Category" },
+                        { dataField: "DateOfJoining", width: 200, caption: "Date of Joining", dataType: "date" },
+                        { dataField: "UIDorAadharNo", width: 200, caption: "UID or Aadhar No" },
+                        { dataField: "PANNo", width: 200, caption: "PAN No" },
+                        { dataField: "CurrentSalary", caption: "Current Salary", width: 200, dataType: "number" },
+                        
+                        {
+                            caption: "Actions",
+                            alignment: "center",
+                            cellTemplate: function (container, options) {
+                                $("<div>")
+                                    .append(
+                                        $("<i>").addClass("fas fa-edit action-icon").on("click", function () {
+                                            // Implement edit logic here
+                                            alert("Edit clicked for row with ID: " + options.data.Id);
+                                        })
+                                    )
+                                    .append(
+                                        $("<i>").addClass("fas fa-trash action-icon").on("click", function () {
+                                            // Implement delete logic here
+                                            alert("Delete clicked for row with ID: " + options.data.Id);
+                                        })
+                                    )
+                                    .appendTo(container);
+                            }
+                        }
+                    ],
+                    showBorders: true,
+                    paging: {
+                        pageSize: 10
+                    },
+                    pager: {
+                        showPageSizeSelector: true,
+                        allowedPageSizes: [5, 10, 20],
+                        showInfo: true
+                    }
+                });
+
+            });
+    }
+</script>

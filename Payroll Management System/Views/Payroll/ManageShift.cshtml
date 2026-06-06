@@ -1,0 +1,123 @@
+﻿
+@{
+    ViewData["Title"] = "ManageShift";
+}
+
+<section class="content-header">
+    <div class="container-fluid">
+       
+        <div class="row">
+            <div class="col-sm-12">
+                <div class="card card-warning">
+                   
+
+                    <div class="row" style="padding: 14px;">
+                        <div class="col-sm-4">
+                            <div class="mb-3">
+                                <label for="ThumbCode" class="form-label">In Time</label>
+                                <input type="time" class="form-control" id="intime" name="ThumbCode">
+                            </div>
+                        </div>
+                        <div class="col-sm-4">
+                            <div class="mb-3">
+                                <label for="EmployeeCode" class="form-label">Out Time</label>
+                                <input type="time" class="form-control" id="outtime" name="EmployeeCode">
+                            </div>
+                        </div>
+
+                        <div class="col-sm-4">
+                            <div class="mb-3">
+                                <button class="btn btn-sm btn-primary" style="margin: 36px;" onclick="Createshift()">Submit</button>
+                            </div>
+                        </div>
+                       
+
+                       
+
+                    </div>
+                </div>
+            </div>
+
+
+
+        </div>
+
+    </div>
+</section>
+
+<div id="gridContainer"></div>
+
+<style>
+    #gridContainer .dx-datagrid-headers {
+        padding-right: 0px;
+        background: #0074d9;
+        font-weight: 600;
+        color: #fff;
+    }
+</style>
+
+<link rel="stylesheet" type="text/css" href="https://cdn3.devexpress.com/jslib/23.2.4/css/dx.material.blue.light.css" />
+
+<script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
+<script src="https://cdn3.devexpress.com/jslib/23.2.4/js/dx.all.js"></script>
+
+<script>
+
+    $(() => {
+
+        fetch('http://192.168.0.231:82/get-shift')
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Network response was not ok');
+                }
+                return response.json();
+            })
+            .then(data => {
+                $('#gridContainer').dxDataGrid({
+                    dataSource: data,
+                    keyExpr: 'id',
+                    showBorders: true,
+                    paging: {
+                        enabled: true,
+                    },
+                    editing: {
+                        mode: 'row',
+                        allowUpdating: false,
+                        allowDeleting: true,
+                        allowAdding: false,
+                    },
+                    columns: [
+                        { dataField: 'id', caption: 'Id', visible: false },
+                        { dataField: 'Shift', caption: 'Shift Timing' },
+
+                    ]
+                   
+
+                });
+            })
+            .catch(error => {
+                console.error('There was a problem with your fetch operation:', error);
+            });
+
+
+    });
+
+    function Createshift (){
+
+        const shifttime = document.getElementById('intime').value + " To " + document.getElementById('outtime').value
+        fetch('http://192.168.0.231:82/create-shift?shift=' + shifttime)
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Network response was not ok');
+                }
+                return response.text();
+            })
+            .then(data => {
+                alert(data);
+            })
+            .catch(error => {
+                console.error('There was a problem with your fetch operation:', error);
+            });
+    }
+
+</script>

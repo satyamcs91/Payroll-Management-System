@@ -1,0 +1,79 @@
+﻿
+@{
+    ViewData["Title"] = "Deduction";
+}
+
+<div id="gridContainer"></div>
+
+<style>
+    #gridContainer .dx-datagrid-headers {
+        padding-right: 0px;
+        background: #0074d9;
+        font-weight: 600;
+        color: #fff;
+    }
+</style>
+
+<link rel="stylesheet" type="text/css" href="https://cdn3.devexpress.com/jslib/23.2.4/css/dx.material.blue.light.css" />
+
+<script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
+<script src="https://cdn3.devexpress.com/jslib/23.2.4/js/dx.all.js"></script>
+
+<script>
+
+    $(() => {
+
+        fetch('http://192.168.0.231:82/get-deduction')
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Network response was not ok');
+                }
+                return response.json();
+            })
+            .then(data => {
+                $('#gridContainer').dxDataGrid({
+                    dataSource: data,
+                    keyExpr: 'Id',
+                    showBorders: true,
+                    paging: {
+                        enabled: true,
+                    },
+                    editing: {
+                        mode: 'row',
+                        allowUpdating: false,
+                        allowDeleting: false,
+                        allowAdding: true,
+                    },
+                    columns: [
+                        { dataField: 'Id', caption: 'Id', visible: false },
+                        { dataField: 'Name', caption: 'Deduction Name' },
+
+                    ],
+                    onSaved(e) {
+                        if (e.changes[0].type === 'insert') {
+                            fetch('http://192.168.0.231:82/create-deduction?name=' + e.changes[0].data['Name'])
+                                .then(response => {
+                                    if (!response.ok) {
+                                        throw new Error('Network response was not ok');
+                                    }
+                                    return response.text();
+                                })
+                                .then(data => {
+                                    alert(data);
+                                })
+                                .catch(error => {
+                                    console.error('There was a problem with your fetch operation:', error);
+                                });
+                        }
+                    },
+
+                });
+            })
+            .catch(error => {
+                console.error('There was a problem with your fetch operation:', error);
+            });
+
+
+    });
+
+    </script>
